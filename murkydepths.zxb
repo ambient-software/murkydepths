@@ -1,0 +1,44 @@
+10 CLEAR 32767 :  LOAD "" CODE  :  POKE 23607 , 249 :  DIM p$ ( 6 , 14 )  :  LET p$ ( 1 )  = "a shipwreck." :  LET p$ ( 2 )  = "a cave." :  LET p$ ( 3 )  = "nuclear waste." :  LET p$ ( 4 )  = "a diver." :  LET p$ ( 5 )  = "a whale." :  LET p$ ( 6 )  = "a ufo." :  DIM p ( 6 , 5 ) 
+40 FOR i = 0 TO 5 :  LET p ( i + 1 , 5 )  = 32768 +  ( 9 * i )  :  NEXT i :  LET e = 32768 +  ( 9 * i )  :  LET h = 32768 +  ( 9 *  ( i + 1 )  )  :  LET j = 32768 +  ( 9 *  ( i + 2 )  )  :  GOSUB 182
+50 PRINT  # 1 ;  AT 0 , 0 ;  INK 2 ; "A:" ; c ; " X:" ;  INT  ( x )  ; " Y:" ;  INT  ( y )  ; " S:" ;  INT  ( f )  ;  TAB 31 ; " "
+52 IF l = 0 AND  ( a <> x OR b <> y )  THEN  PLOT  INVERSE 1 ; a , b
+54 LET d =  PEEK 23560 :  POKE 23560 , 0 :  IF d = 48 THEN  GOTO 258
+62 IF d = 115 THEN  GOTO 100
+66 IF d = 112 AND f < 10 THEN  LET f = f + 1
+70 IF d = 108 AND f > 1 THEN  LET f = f - 1
+74 LET c = c +  ( d = 100 )  * 5 -  ( d = 97 )  * 5 :  IF c < 0 THEN  LET c = c + 360
+78 IF c > 359 THEN  LET c = c - 360
+80 LET r = c * .017453293 :  LET b = y +  COS  ( r )  * f :  LET a = x +  SIN  ( r )  * f :  LET l =  (  POINT  ( a , b )  AND  POINT  (  INT  ( a )  ,  INT  ( b )  )  )  OR b < 0 OR a < 0 OR  INT  ( b )  > 174 OR  INT  ( a )  > 254 :  IF l = 0 THEN  PLOT a , b
+92 IF d <> 119 THEN  GOTO 50
+94 IF l = 1 THEN  GOSUB 156 :  GOSUB 182 :  GOTO 50
+96 PLOT  INVERSE 1 ; x , y :  LET y = b :  LET x = a :  PLOT x , y :  BEEP 0.01 , 14 + f :  GOTO 50
+100 BEEP 0.01 , 12
+102 BORDER 6 :  LET k = k + 1
+106 FOR i = 1 TO 6 :  IF c = p ( i , 1 )  AND  INT x = p ( i , 2 )  AND  INT y = p ( i , 3 )  AND p ( i , 4 )  = 2 THEN  GOSUB 132 :  GOSUB 122 :  LET p ( i , 4 )  = 4 :  LET k = k - 1 :  LET g = g + 1
+112 NEXT i
+114 IF k = 6 THEN  GOSUB 140 :  GOSUB 182
+116 IF g = 6 THEN  GOSUB 148 :  GOSUB 182
+118 BORDER 7 :  GOTO 50
+122 BORDER 7
+124 RANDOMIZE  USR e :  PLOT x , y :  PRINT  # 1 ;  AT 1 , 0 ; "Press 0 for " ;  INK 1 ; "Submarine Charter" ;  INK 0 ; "." :  RETURN 
+132 LET m = p ( i , 5 ) 
+134 LET n = 4 :  LET s$ = "You have found " + p$ ( i )  :  GOTO 164
+140 LET m = h
+142 LET n = 2 :  LET s$ = "You have awoken Cthulhu." :  GOTO 164
+148 LET m = h
+150 LET n = 4 :  LET s$ = "All hail Cthulhu!" :  GOTO 164
+156 LET m = j
+158 LET n = 2 :  LET s$ = "You have perished."
+164 BORDER 0 :  RANDOMIZE  USR m :  PRINT  # 1 ;  AT 1 , 0 ;  PAPER 0 ;  INK n ; s$ :  BEEP 0.5 , -12 :  PRINT  # 1 ;  AT 1 , 31 ;  INK n ;  FLASH 1 ; "\gph(::)" :  PAUSE 0 :  POKE 23560 , 0 :  BEEP 0.01 , 0 :  RETURN 
+182 BORDER 7
+184 CLS  :  RANDOMIZE  USR e :  PRINT  # 1 ;  AT 0 , 0 ; "Press any key to enter..." :  PRINT  # 1 ;  AT 1 , 12 ;  INK 2 ; "...The Murky Depths." :  PAUSE 0 :  BEEP 0.01 , 0 :  RANDOMIZE  :  POKE 23560 , 0 :  PRINT  # 1 ;  AT 0 , 0 ;  TAB 24 ; " " :  PRINT  # 1 ;  AT 1 , 0 ; "Receiving " ;  INK 1 ; "Submarine Charter" ;  INK 0 ; "...  " :  LET f = 5
+208 FOR i = 1 TO 6
+210 LET c =  INT  (  RND  * 72 )  * 5 :  LET x =  INT  (  RND  * 250 )  :  LET y =  INT  (  RND  * 170 )  :  IF  POINT  ( x , y )  OR y < 0 OR x < 0 OR y > 174 OR x > 254 THEN  GOTO 210
+220 LET r = c * .017453293
+222 LET b = y +  COS  ( r )  * f :  LET a = x +  SIN  ( r )  * f :  IF  POINT  ( a , b )  OR b < 0 OR a < 0 OR b > 174 OR a > 254 THEN  GOTO 210
+228 LET p ( i , 1 )  = c
+230 LET p ( i , 2 )  = x :  LET p ( i , 3 )  = y :  LET p ( i , 4 )  = 2 :  NEXT i :  LET x = 5 :  LET a = 0 :  LET y = 5 :  LET b = 0 :  LET c = 45 :  LET d = 0 :  LET k = 0 :  LET l = 0 :  LET g = 0 :  GOTO 122
+258 BEEP 0.01 , 0
+260 CLS  :  PRINT  AT 0 , 0 ;  INK 1 ; "Submarine Charter." :  PRINT  AT 2 , 0 ; "You must take photographs at the" :  PRINT  AT 3 , 0 ; "X & Y coords facing direction A."
+268 FOR i = 1 TO 6 :  PRINT  AT i + 4 , 0 ;  INK p ( i , 4 )  ; "A: " ; p ( i , 1 )  ;  AT i + 4 , 7 ; " X: " ; p ( i , 2 )  ;  AT i + 4 , 14 ; " Y: " ; p ( i , 3 )  :  NEXT i :  PRINT  AT 12 , 0 ; "Return here for progress." :  PRINT  AT 14 , 0 ;  INK 1 ; "Submarine Controls." :  PRINT  AT 16 , 0 ; "A: turn anti-clockwise" :  PRINT  AT 17 , 0 ; "D: turn clockwise" :  PRINT  AT 18 , 0 ; "W: move forwards to pilot light" :  PRINT  AT 19 , 0 ; "S: take photograph" :  PRINT  AT 20 , 0 ; "P: increase speed" :  PRINT  AT 21 , 0 ; "L: decrease speed" :  PRINT  # 1 ;  AT 1 , 0 ; "Press any key to return." :  PAUSE 0 :  POKE 23560 , 0 :  BEEP 0.01 , 0 :  CLS  :  GOSUB 122
+302 GOTO 50

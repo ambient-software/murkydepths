@@ -1,0 +1,187 @@
+@begin:
+
+CLEAR 32767
+
+LOAD ""CODE
+
+REM load font at 64000
+POKE 23607,249
+
+REM screen names in order
+DIM p$(6,14)
+LET p$(1) = "a shipwreck."
+LET p$(2) = "a cave."
+LET p$(3) = "nuclear waste."
+LET p$(4) = "a diver."
+LET p$(5) = "a whale."
+LET p$(6) = "a ufo."
+REM - addresses of main.asm routines in order that load screen data
+DIM p(6, 5)
+LET ramtop = 32768
+FOR i = 0 TO 5 : LET p(i+1,5) = ramtop + (9*i) : NEXT i
+LET map = ramtop + (9*i)
+LET monster = ramtop + (9*(i+1))
+LET tangled = ramtop + (9*(i+2))
+
+GO SUB @resetgame
+
+@mainloop:
+
+PRINT #1; AT 0,0; INK 2; "A:";dir;" X:";INT(x);" Y:";INT(y);" S:";INT(speed);TAB 31;" "
+
+IF collision = 0 AND (nx <> x OR ny <> y) THEN PLOT INVERSE 1; nx, ny
+
+LET key = PEEK 23560 : POKE 23560, 0
+
+REM - if press 0 then go to instructions
+IF key = 48 THEN GO TO @instructions
+
+REM - if press "s" then take photo
+IF key = 115 THEN GO TO @takephoto
+
+REM - "p" increase speed
+IF key = 112 AND speed < 10 THEN LET speed = speed + 1
+REM - "l" decrease speed
+IF key = 108 AND speed > 1 THEN LET speed = speed - 1
+
+REM - wasd controls w:119;d:100;a:97;s:115
+LET dir = dir + (key = 100) * 5 - (key = 97) * 5
+IF dir < 0 THEN LET dir = dir + 360
+IF dir > 359 THEN LET dir = dir - 360
+LET r = dir * (PI / 180)
+
+REM - plot next pixel
+LET ny = y + COS(r) * speed : LET nx = x + SIN(r) * speed
+
+REM - cannot crash or go oob
+LET collision = (POINT(nx, ny) AND POINT(INT(nx), INT(ny))) OR ny < 0 OR nx < 0 OR INT(ny) > 174 OR INT(nx) > 254
+
+IF collision = 0 THEN PLOT nx, ny
+
+IF key <> 119 THEN GO TO @mainloop
+
+IF collision = 1 THEN GO SUB @showtangled :  GO SUB @resetgame : GO TO @mainloop
+PLOT INVERSE 1; x, y : LET y = ny : LET x = nx : PLOT x, y : BEEP 0.01,14 + speed
+
+GOTO @mainloop
+
+@takephoto:
+BEEP 0.01,12
+BORDER 6
+LET mistakes = mistakes + 1
+FOR i = 1 TO 6
+    REM - if matching one of the points of interest for the first time then show ship and reduce mistakes made
+    IF dir = p(i,1) AND INT(x) = p(i,2) AND INT(y) = p(i,3) AND p(i,4) = 2 THEN GO SUB @showfound : GO SUB @showmap : LET p(i,4) = 4 : LET mistakes = mistakes - 1 : LET photos = photos + 1
+NEXT i
+IF mistakes = 6 THEN GO SUB @showmonster : GO SUB @resetgame
+IF photos = 6 THEN GO SUB @showsuccess : GO SUB @resetgame
+BORDER 7
+GOTO @mainloop
+
+@showmap:
+BORDER 7
+RANDOMIZE USR map
+PLOT x, y
+PRINT #1; AT 1,0; "Press 0 for "; INK 1; "Submarine Charter";INK 0;"."
+RETURN
+
+@showfound:
+LET statusimg = p(i,5)
+LET statusink = 4
+LET s$ = "You have found " + p$(i)
+GO TO @showstatus
+
+@showmonster:
+LET statusimg = monster
+LET statusink = 2
+LET s$ = "You have awoken Cthulhu."
+GO TO @showstatus
+
+@showsuccess:
+LET statusimg = monster
+LET statusink = 4
+LET s$ = "All hail Cthulhu!"
+GO TO @showstatus
+
+@showtangled:
+LET statusimg = tangled
+LET statusink = 2
+LET s$ = "You have perished."
+REM GO TO @showstatus
+
+@showstatus:
+BORDER 0
+RANDOMIZE USR statusimg
+PRINT #1; AT 1,0; PAPER 0; INK statusink; s$
+BEEP 0.5,-12
+PRINT #1; AT 1,31; INK statusink; FLASH 1; "\::"
+PAUSE 0
+POKE 23560, 0
+BEEP 0.01,0
+RETURN
+
+@resetgame:
+BORDER 7
+CLS
+RANDOMIZE USR map
+PRINT #1; AT 0,0; "Press any key to enter..."
+PRINT #1; AT 1,12; INK 2; "...The Murky Depths."
+PAUSE 0
+BEEP 0.01,0
+RANDOMIZE
+POKE 23560, 0
+PRINT #1; AT 0,0; TAB 24; " "
+PRINT #1; AT 1,0; "Receiving ";INK 1;"Submarine Charter";INK 0;"...  "
+REM - rebuild points of interest:angle;x;y;status;img
+LET speed = 5
+FOR i = 1 TO 6
+    @resetpoi:
+    LET dir = INT (RND*72) * 5
+    LET x = INT (RND*250)
+    LET y = INT (RND*170)    
+    REM - x,y position must be clear
+    IF POINT(x, y) OR y < 0 OR x < 0 OR y > 174 OR x > 254 THEN GO TO @resetpoi
+    LET r = dir * (PI / 180)
+    LET ny = y + COS(r) * speed : LET nx = x + SIN(r) * speed
+    REM - nx,ny position must be clear
+    IF POINT(nx, ny) OR ny < 0 OR nx < 0 OR ny > 174 OR nx > 254 THEN GO TO @resetpoi
+    LET p(i, 1) = dir
+    LET p(i, 2) = x
+    LET p(i, 3) = y
+    LET p(i, 4) = 2
+NEXT i
+LET x = 5
+LET nx = 0
+LET y = 5
+LET ny = 0
+LET dir = 45
+LET key = 0
+LET mistakes = 0
+LET collision = 0
+LET photos = 0
+GO TO @showmap
+
+@instructions:
+BEEP 0.01,0
+CLS
+PRINT AT 0,0; INK 1; "Submarine Charter."
+PRINT AT 2,0; "You must take photographs at the"
+PRINT AT 3,0; "X & Y coords facing direction A."
+FOR i = 1 TO 6
+    PRINT AT i+4,0; INK p(i,4); "A: ";p(i,1); AT i+4, 7;" X: ";p(i,2); AT i+4, 14;" Y: ";p(i,3)
+NEXT i
+PRINT AT 12,0; "Return here for progress."
+PRINT AT 14,0; INK 1; "Submarine Controls."
+PRINT AT 16,0; "A: turn anti-clockwise"
+PRINT AT 17,0; "D: turn clockwise"
+PRINT AT 18,0; "W: move forwards to pilot light"
+PRINT AT 19,0; "S: take photograph"
+PRINT AT 20,0; "P: increase speed"
+PRINT AT 21,0; "L: decrease speed"
+PRINT #1; AT 1,0; "Press any key to return."
+PAUSE 0
+POKE 23560, 0
+BEEP 0.01,0
+CLS
+GO SUB @showmap
+GOTO @mainloop

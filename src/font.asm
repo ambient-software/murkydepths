@@ -1,3 +1,4 @@
+org 64000
 ; n11 font courtesy of https://www.jimblimey.com/blog/32-more-zx-spectrum-fonts/
 defb 0,0,0,0,0,0,0,0
 defb 24,24,24,24,8,0,8,0
@@ -95,3 +96,4 @@ defb 8,8,8,8,8,8,8,0
 defb 112,16,16,28,16,16,112,0
 defb 0,20,40,0,0,0,0,0
 defb 60,66,153,161,161,153,66,60
+

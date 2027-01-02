@@ -1,13 +1,19 @@
 @begin:
 
-CLEAR 32767
+CLEAR 63999
 
+REM DEFADD argument a$ at 65024 points to 6912 bytes at 16384
+DATA 65,36,14,0,0,64,0,27,41
+FOR i = 65024 TO 65032 : READ v : POKE i,v : NEXT i
+
+LOAD ""SCREEN$
+POKE 23564,254 : LET m$ = a$ : POKE 23564,0
 LOAD ""CODE
 
 REM load font at 64000
 POKE 23607,249
 
-REM screen names in order
+REM photo subjects
 DIM p$(6,14)
 LET p$(1) = "a shipwreck."
 LET p$(2) = "a cave."
@@ -15,13 +21,7 @@ LET p$(3) = "nuclear waste."
 LET p$(4) = "a diver."
 LET p$(5) = "a whale."
 LET p$(6) = "a ufo."
-REM - addresses of main.asm routines in order that load screen data
-DIM p(6, 5)
-LET ramtop = 32768
-FOR i = 0 TO 5 : LET p(i+1,5) = ramtop + (9*i) : NEXT i
-LET map = ramtop + (9*i)
-LET monster = ramtop + (9*(i+1))
-LET tangled = ramtop + (9*(i+2))
+DIM p(6,4)
 
 GO SUB @resetgame
 
@@ -70,7 +70,7 @@ BEEP 0.01,12
 BORDER 6
 LET mistakes = mistakes + 1
 FOR i = 1 TO 6
-    REM - if matching one of the points of interest for the first time then show ship and reduce mistakes made
+    REM - count each subject once
     IF dir = p(i,1) AND INT(x) = p(i,2) AND INT(y) = p(i,3) AND p(i,4) = 2 THEN GO SUB @showfound : GO SUB @showmap : LET p(i,4) = 4 : LET mistakes = mistakes - 1 : LET photos = photos + 1
 NEXT i
 IF mistakes = 6 THEN GO SUB @showmonster : GO SUB @resetgame
@@ -80,41 +80,41 @@ GOTO @mainloop
 
 @showmap:
 BORDER 7
-RANDOMIZE USR map
+GO SUB @restoremap
 PLOT x, y
 PRINT #1; AT 1,0; "Press 0 for "; INK 1; "Submarine Charter";INK 0;"."
 RETURN
 
+@restoremap:
+REM DEFADD low byte stays zero since the descriptor is page aligned
+POKE 23564,254 : LET a$ = m$ : POKE 23564,0
+RETURN
+
 @showfound:
-LET statusimg = p(i,5)
 LET statusink = 4
 LET s$ = "You have found " + p$(i)
 GO TO @showstatus
 
 @showmonster:
-LET statusimg = monster
 LET statusink = 2
 LET s$ = "You have awoken Cthulhu."
 GO TO @showstatus
 
 @showsuccess:
-LET statusimg = monster
 LET statusink = 4
 LET s$ = "All hail Cthulhu!"
 GO TO @showstatus
 
 @showtangled:
-LET statusimg = tangled
 LET statusink = 2
 LET s$ = "You have perished."
-REM GO TO @showstatus
 
 @showstatus:
 BORDER 0
-RANDOMIZE USR statusimg
-PRINT #1; AT 1,0; PAPER 0; INK statusink; s$
+PRINT #1; AT 0,0; PAPER 0; INK 0; TAB 31; " ";
+PRINT #1; AT 1,0; PAPER 0; INK statusink; s$; TAB 31
 BEEP 0.5,-12
-PRINT #1; AT 1,31; INK statusink; FLASH 1; "\::"
+PRINT #1; AT 1,31; PAPER 0; INK statusink; FLASH 1; "\::"
 PAUSE 0
 POKE 23560, 0
 BEEP 0.01,0
@@ -123,7 +123,7 @@ RETURN
 @resetgame:
 BORDER 7
 CLS
-RANDOMIZE USR map
+GO SUB @restoremap
 PRINT #1; AT 0,0; "Press any key to enter..."
 PRINT #1; AT 1,12; INK 2; "...The Murky Depths."
 PAUSE 0
@@ -132,7 +132,7 @@ RANDOMIZE
 POKE 23560, 0
 PRINT #1; AT 0,0; TAB 24; " "
 PRINT #1; AT 1,0; "Receiving ";INK 1;"Submarine Charter";INK 0;"...  "
-REM - rebuild points of interest:angle;x;y;status;img
+REM - rebuild points of interest:angle;x;y;status
 LET speed = 5
 FOR i = 1 TO 6
     @resetpoi:
